@@ -41,6 +41,7 @@ func TestDryerAnnotations(t *testing.T) {
 	info := []connectlife.PropertyInfo{
 		{Key: "Actions", RW: "RW", ValueList: "0:reserved,1:poweroff,2:startrun,3:pause"},
 		{Key: "Selected_program_remaining_time_in_minutes", RW: "R"},
+		{Key: "Selected_program_total_time_in_minutes", RW: "R"},
 	}
 	dt, err := Generate(connectlife.Appliance{DeviceTypeCode: "030", DeviceFeatureCode: "m"}, info, Protocol{Id: "p", SegmentId: "s"})
 	if err != nil {
@@ -61,8 +62,11 @@ func TestDryerAnnotations(t *testing.T) {
 		t.Errorf("unexpected start input %+v", start)
 	}
 	for _, v := range dt.Services[0].Outputs[0].ContentVariable.SubContentVariables {
-		if v.Name == "Selected_program_remaining_time_in_minutes" && (v.FunctionId != functionGetDuration || v.CharacteristicId != characteristicMinutes) {
+		if v.Name == "Selected_program_remaining_time_in_minutes" && (v.FunctionId != functionGetDuration || v.CharacteristicId != characteristicMinutes || v.AspectId != aspectRemaining) {
 			t.Errorf("remaining time not annotated: %+v", v)
+		}
+		if v.Name == "Selected_program_total_time_in_minutes" && (v.FunctionId != functionGetDuration || v.AspectId != aspectTotal) {
+			t.Errorf("total time not annotated: %+v", v)
 		}
 		if v.Name == "Actions" && v.FunctionId != "" {
 			t.Error("Actions must stay unannotated in the status")

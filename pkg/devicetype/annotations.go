@@ -26,7 +26,9 @@ import (
 
 // Ontology ids of the SENERGY platform, read on 2026-11-25.
 const (
-	aspectDevice = "urn:infai:ses:aspect:861227f6-1523-46a7-b8ab-a4e76f0bdd32"
+	aspectDevice    = "urn:infai:ses:aspect:861227f6-1523-46a7-b8ab-a4e76f0bdd32"
+	aspectRemaining = "urn:infai:ses:aspect:d4849129-de97-4606-a59a-31c1726642fe"
+	aspectTotal     = "urn:infai:ses:aspect:fdc999eb-d366-44e8-9d24-bfd48d5fece1"
 
 	functionGetDuration   = "urn:infai:ses:measuring-function:5692b87e-5377-4738-be33-762322fdc62e"
 	characteristicMinutes = "urn:infai:ses:characteristic:b36eee5d-52f0-4476-a6f7-6dd03b24e0f8"
@@ -39,20 +41,24 @@ const (
 type statusAnnotation struct {
 	function       string
 	characteristic string
+	aspect         string
 }
 
 // statusAnnotations annotates status properties whose meaning and unit are certain from the
-// property name. Energy values stay unannotated: their unit is not documented.
+// property name. The aspect tells durations of one program apart. Energy values stay
+// unannotated: their unit is not documented. The running time stays unannotated as well,
+// as no aspect distinguishes it from the total time.
 var statusAnnotations = map[string]statusAnnotation{
-	"Selected_program_remaining_time_in_minutes": {functionGetDuration, characteristicMinutes},
+	"Selected_program_remaining_time_in_minutes": {functionGetDuration, characteristicMinutes, aspectRemaining},
+	"Selected_program_total_time_in_minutes":     {functionGetDuration, characteristicMinutes, aspectTotal},
 }
 
 func annotate(v models.ContentVariable) models.ContentVariable {
 	if a, ok := statusAnnotations[v.Name]; ok {
 		v.FunctionId = a.function
 		v.CharacteristicId = a.characteristic
-		v.AspectId = aspectDevice
-		v.AspectIds = []string{aspectDevice}
+		v.AspectId = a.aspect
+		v.AspectIds = []string{a.aspect}
 	}
 	return v
 }
