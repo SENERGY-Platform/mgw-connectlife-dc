@@ -241,6 +241,7 @@ func PropertyTypes(dt models.DeviceType) map[string]models.Type {
 // StatusEvent converts a status list to the event payload of the status service.
 // Properties unknown to the device type and values that do not fit its type are left out.
 func StatusEvent(status map[string]any, types map[string]models.Type) map[string]any {
+	status = remainingOnlyWhileActive(status)
 	result := map[string]any{}
 	for name, value := range status {
 		t, ok := types[name]

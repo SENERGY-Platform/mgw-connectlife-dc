@@ -49,8 +49,35 @@ type statusAnnotation struct {
 // unannotated: their unit is not documented. The running time stays unannotated as well,
 // as no aspect distinguishes it from the total time.
 var statusAnnotations = map[string]statusAnnotation{
-	"Selected_program_remaining_time_in_minutes": {functionGetDuration, characteristicMinutes, aspectRemaining},
-	"Selected_program_total_time_in_minutes":     {functionGetDuration, characteristicMinutes, aspectTotal},
+	remainingProperty:                        {functionGetDuration, characteristicMinutes, aspectRemaining},
+	"Selected_program_total_time_in_minutes": {functionGetDuration, characteristicMinutes, aspectTotal},
+}
+
+const (
+	remainingProperty     = "Selected_program_remaining_time_in_minutes"
+	machineStatusProperty = "machine_status"
+	machineStatusIdle     = 0
+)
+
+// remainingOnlyWhileActive reports the remaining time as 0 while the appliance is idle. An idle
+// dryer shows the duration of the program selected next as remaining time: on 2026-11-27 it read
+// 0 at the end of program 8 and 163 two minutes later, with machine_status 0 and program 1
+// selected. The annotation promises the remaining time of a running program. machine_status read
+// 2 while running; pause and delayed start were not observed yet, so only 0 counts as idle.
+func remainingOnlyWhileActive(status map[string]any) map[string]any {
+	if _, ok := status[remainingProperty]; !ok {
+		return status
+	}
+	machineStatus, ok := toFloat(status[machineStatusProperty])
+	if !ok || machineStatus != machineStatusIdle {
+		return status
+	}
+	result := make(map[string]any, len(status))
+	for name, value := range status {
+		result[name] = value
+	}
+	result[remainingProperty] = 0.0
+	return result
 }
 
 func annotate(v models.ContentVariable) models.ContentVariable {

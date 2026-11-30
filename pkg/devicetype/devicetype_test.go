@@ -86,6 +86,31 @@ func TestStatusEventDropsValuesOfWrongType(t *testing.T) {
 	}
 }
 
+func TestStatusEventReportsNoRemainingTimeWhileIdle(t *testing.T) {
+	types := map[string]models.Type{remainingProperty: models.Float, machineStatusProperty: models.Float}
+	cases := []struct {
+		name     string
+		status   map[string]any
+		expected map[string]any
+	}{
+		{"idle after the program end", map[string]any{remainingProperty: "163", machineStatusProperty: "0"}, map[string]any{remainingProperty: 0.0, machineStatusProperty: 0.0}},
+		{"running", map[string]any{remainingProperty: "48", machineStatusProperty: "2"}, map[string]any{remainingProperty: 48.0, machineStatusProperty: 2.0}},
+		{"status unknown", map[string]any{remainingProperty: "48"}, map[string]any{remainingProperty: 48.0}},
+	}
+	for _, c := range cases {
+		input := map[string]any{}
+		for k, v := range c.status {
+			input[k] = v
+		}
+		if actual := StatusEvent(input, types); !reflect.DeepEqual(actual, c.expected) {
+			t.Errorf("%s: got %v", c.name, actual)
+		}
+		if !reflect.DeepEqual(input, c.status) {
+			t.Errorf("%s: status list changed to %v", c.name, input)
+		}
+	}
+}
+
 func TestDisplayNameFallsBackToTypeCode(t *testing.T) {
 	a := connectlife.Appliance{DeviceTypeCode: "030", DeviceFeatureCode: "1wk080066v0w", DeviceFeatureName: "DH3S80-DVW001"}
 	if actual := displayName(a); actual != "ConnectLife Tumble dryer DH3S80-DVW001 (030-1wk080066v0w)" {
